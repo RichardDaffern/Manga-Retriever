@@ -21,6 +21,9 @@ Artifact IDs, expiry and sizes were [rechecked live](HISTORICAL_ARTIFACT_RECONCI
 
 ## New titles and edition-specific source gaps
 
+**Added 28 November 2026:** [Horimiya](HORIMIYA_SOURCE_REVIEW_20261128.md) has exact MangaKatana URL https://mangakatana.com/manga/horimiya.148 and shows completed status and chapter 125. Yen Press lists 17 official English volumes, including the special edition, while reviewed Kobo EPUB listings specify Adobe DRM. The listing and "Read offline" control do not independently establish export rights, all-English complete chapters or portable DRM-free files. **No artwork downloaded and title not added to the approved local downloader.**
+
+
 | Requested work | Actual technical evidence | Current blocker / decision |
 | --- | --- | --- |
 | Kimi no Iru Machi | MangaKatana early/middle/end pilot decoded 149 image pages across 6 CBZs; exact MangaDex English feed 0 | Page text language and portable archive permission not independently established; no retained authorised full series |
