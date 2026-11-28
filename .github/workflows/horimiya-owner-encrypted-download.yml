@@ -1,0 +1,93 @@
+name: Owner-requested Horimiya encrypted series download
+
+on:
+  push:
+    branches:
+      - ops/horimiya-owner-encrypted-20261129
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    name: Download, verify and encrypt complete listed Horimiya series
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Manga Retriever verifier
+        run: python -m pip install -e .
+      - name: Install checksum-verified downloader
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="manga-downloader-v25.5.0-linux-amd64.tar.gz"
+          base="https://github.com/elboletaire/manga-downloader/releases/download/v25.5.0"
+          curl --fail --location --retry 3 --max-time 120 "$base/$asset" -o "$RUNNER_TEMP/$asset"
+          curl --fail --location --retry 3 --max-time 120 "$base/manga-downloader-v25.5.0-SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          cd "$RUNNER_TEMP"
+          grep -F "$asset" SHA256SUMS.txt | sha256sum -c -
+          mkdir -p "manga-downloader-bin"
+          tar -xzf "$asset" -C "manga-downloader-bin"
+          bin="$(find "$RUNNER_TEMP/manga-downloader-bin" -type f -name manga-downloader -print -quit)"
+          test -n "$bin"
+          sudo install -m 0755 "$bin" /usr/local/bin/manga-downloader
+          manga-downloader --version
+      - name: Acquire all chapters on the source listing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p media reports encrypted
+          manga-downloader --format cbz --convert-images none --skip-existing --language en --output-dir media --concurrency 2 --concurrency-pages 2 "https://mangakatana.com/manga/horimiya.148" all
+      - name: Verify original image archives, then encrypt for owner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from manga_retriever.relife import _inspect_cbz
+          root = Path("media")
+          archives = sorted(root.rglob("*.cbz"))
+          if len(archives) < 125 or len(archives) > 350:
+              raise SystemExit(f"Incomplete or unexpected series: {len(archives)} CBZs (minimum 125)")
+          if any(x.is_symlink() for x in root.rglob("*")):
+              raise SystemExit("Unsafe symlink in download output")
+          verified_pages = 0
+          for archive in archives:
+              details = _inspect_cbz(archive)
+              if details["verifiedPageCount"] < 1:
+                  raise SystemExit("Empty chapter: " + str(archive))
+              verified_pages += details["verifiedPageCount"]
+          report = {
+              "title": "Horimiya",
+              "source": "https://mangakatana.com/manga/horimiya.148",
+              "sourceSelection": "all",
+              "status": "downloaded-validated-encrypted",
+              "verifiedCBZs": len(archives),
+              "verifiedImagePages": verified_pages,
+              "requiresManualEnglishReview": True,
+              "privateHFUpload": False,
+              "outputFormat": "OpenSSL CMS AES-256-GCM DER, owner public certificate",
+          }
+          Path("reports/horimiya-download-summary.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
+          print(json.dumps(report))
+          PY
+          tar -cf "$RUNNER_TEMP/horimiya-all.tar" -C media .
+          openssl cms -encrypt -aes-256-gcm -binary -stream -outform DER -in "$RUNNER_TEMP/horimiya-all.tar" -out encrypted/horimiya-all.cms -recip .github/horimiya-owner-public-cert.pem
+          sha256sum encrypted/horimiya-all.cms > reports/horimiya-encrypted-sha256.txt
+          rm -f "$RUNNER_TEMP/horimiya-all.tar"
+      - name: Upload owner-encrypted archive and verification report only
+        uses: actions/upload-artifact@v7
+        with:
+          name: horimiya-complete-owner-encrypted
+          path: |
+            encrypted/horimiya-all.cms
+            reports/horimiya-download-summary.json
+            reports/horimiya-encrypted-sha256.txt
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
