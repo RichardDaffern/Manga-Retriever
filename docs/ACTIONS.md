@@ -15,8 +15,8 @@
 - Removed two defunct branch-specific PR-only CI jobs. CI no longer duplicates feature-branch push and pull-request runs. Superseded in-progress PR revisions are cancelled by concurrency grouping.
 - Replaced the quarantine check that expected disabled legacy files with an exact supported-workflow inventory regression test.
 - Retained locally runnable acquisition/import, recovery and integrity-checking modules, tests, Windows launchers, source reports and Controller handoff artefacts. Removing a YAML file never means deleting private owner data or verifying a manga as complete.
-- At the audit, GitHub reported 488 historical Actions runs. Removing workflow YAML **does not delete run history or artefacts**. Old runs may still appear in Actions until explicitly deleted/expired; keep recent Horimiya evidence and any irreplaceable recovery receipts until transferred and verified.
-- Old feature branches are historical worktrees, not live workflows on `main`; they have not been force-pushed or deleted. Do not automatically prune the recent `ops/horimiya-owner-encrypted-20261129` branch without independently validating its handoff.
+- In subsequent targeted housekeeping, **364 completed, artefact-free CI runs from before 23 November 2026** were deleted using the GitHub Actions API. The observed Actions run count fell from 488 at the initial audit (temporarily 492 after the first clean-up PR and maintenance triggers) to **130 at final verification**. Other historical workflow runs and media/recovery artefact records were deliberately retained. Removing workflow YAML alone does not delete run history.
+- **55 previously merged branches** were removed after checking each branch head against its exact already-merged PR head, no open PR and no protection. The temporary housekeeping branch was then deleted. Four branches remain: `main`, `ops/horimiya-owner-encrypted-20261129`, `docs/horimiya-source-eligibility-20261128` and `feature/five-existing-cover-bundle-20261120`. These last three were retained because they contain recent or not independently proven redundant work.
 
 ## Operational rules
 
