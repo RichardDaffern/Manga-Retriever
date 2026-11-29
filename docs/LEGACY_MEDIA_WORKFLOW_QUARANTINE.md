@@ -1,14 +1,14 @@
-# Public third-party manga workflow quarantine
+# Retirement of legacy public third-party manga workflows
 
-**Date:** 24 November 2026. **Scope:** public `RichardDaffern/Manga-Retriever` repository. The historical GitHub Actions runs and their existing artifact IDs remain unchanged.
+**Original quarantine:** 24 November 2026. **Retirement:** 29 November 2026. **Scope:** public `RichardDaffern/Manga-Retriever`. The files listed below were **deleted from `main` through the cleanup PR**, not merely disabled. Historic run records/artifact IDs are not changed by removing workflow files.
 
 ## Why the legacy jobs are blocked
 
 A public workflow uploading third-party manga chapter CBZs or images into a GitHub Actions artefact can make copyrighted artwork retrievable outside the intended private library. Earlier executions and owner retention intent are **not** independent redistribution permission. Some old jobs also automatically retry public manga media pipelines. Re-running those workflows risks republishing without current work-specific rights verification.
 
-This change deliberately disables the affected download and automatic retry jobs with an explicit `if: ${{ false }}` guard. It does not delete GitHub history, change the historical artifact manifest, revoke previously issued artefacts, change any private Hugging Face data, or alter the independently licensed Pepper&Carrot workflow.
+These jobs were initially disabled with `if: ${{ false }}`. The 29 November housekeeping change removes their obsolete workflow definitions entirely, preventing new runs from current `main`. It does not delete GitHub history, change the historical artifact manifest, revoke previously issued artefacts, change any private Hugging Face data, or alter the independently licensed Pepper&Carrot workflows.
 
-## Disabled jobs
+## Removed workflow definitions
 
 | Workflow | Blocked job |
 | --- | --- |
@@ -23,7 +23,7 @@ This change deliberately disables the affected download and automatic retry jobs
 | `three-manga-recovery.yml` | `automatic-retry` |
 | `additional-manga-recovery.yml` | `retry-failed` |
 
-An offline [regression test](../tests/test_workflow_quarantine.py) checks that these job gates stay disabled. This is a defence against a future edit accidentally restoring public media publication, **not** a guarantee that GitHub will prevent rerunning an older historical commit's workflow. Do not use historical-run reruns as a workaround.
+An offline [workflow inventory regression test](../tests/test_workflow_inventory.py) asserts that only the four supported workflows remain and that automated `workflow_run` retry chains are absent. This cannot stop reruns of historical commits; do not use historical-run reruns to restore public manga artefact publication.
 
 ## Supported safe alternatives
 
@@ -32,4 +32,4 @@ An offline [regression test](../tests/test_workflow_quarantine.py) checks that t
 - The fixed `peppercarrot:26` licence-approved public workflow definitions remain unchanged (manual-dispatch registration has not been independently confirmed). JSON-only metadata and ephemeral technical report workflows are not disabled by this change.
 - The Storage Controller alone may take validated, authorised private bundles through its separately approved revision-guarded upload and Library read-back process.
 
-**To lift a quarantine:** review the exact title, licence, who owns the translation, permitted redistribution audience, source URL, specific media outputs, workflow publication destination and rights evidence. Prefer a new private, owner-controlled acquisition mechanism rather than re-enabling a public CBZ uploader.
+**To restore a removed media workflow:** review the exact title, licence, who owns the translation, permitted redistribution audience, source URL, specific media outputs, workflow publication destination and rights evidence. Prefer a new private, owner-controlled acquisition mechanism rather than re-enabling a public CBZ uploader.

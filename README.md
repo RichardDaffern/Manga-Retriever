@@ -4,6 +4,8 @@
 
 **Current capabilities (20 November 2026):** Local images/ZIP/CBZ, permitted DRM-free English EPUB and creator-supplied PDF imports; one licensed live-source adapter (Pepper&Carrot Episode 26); fixed-title MangaDex research/local wrappers; a bounded **six-title MangaKatana URL pilot** with resumable local batches. Five previously supported title Chapter 1 CBZs passed ephemeral image verification (246 pages total); the newly added Fairytale-like You title passed a separate real first-chapter test (8 pages), but their English content, full-series coverage and export rights remain unverified. The **public GitHub Actions media allowlist is still restricted to approved licensed material**. There is no arbitrary-site downloader, private HF upload or live Reader integration.
 
+**Active GitHub Actions (29 November 2026):** Four maintained workflows: CI, licensed single download, allowlisted bulk download and metadata-only enrichment. One-off research and quarantined download workflows have been removed. See [Actions guide](docs/ACTIONS.md).
+
 **Start here:** [Project handbook and current architecture](docs/PROJECT_HANDBOOK.md) | [Mandatory AI agent instructions](AGENTS.md) | [Source support matrix](docs/SUPPORTED_SOURCES.md) | [Windows URL download guide](docs/LOCAL_URL_MANGA_DOWNLOAD.md) | [Security](docs/SECURITY.md) | [Roadmap](docs/ROADMAP.md).
 
 > Status rule: a successful metadata or technical chapter-image pilot is **not** proof of a complete, retained English manga download or Controller upload. Check actual archive and run evidence.
@@ -23,13 +25,13 @@ Use `Download-New-Manga.cmd "C:\\Manga\\New" pilot` to download one real chapter
 **Targeted Kainushi preflight (read-only, no media download):** `py -3.12 -m scripts.recover_existing_manga --titles kainushi-wa-akuma --audit-only`. Existing copies require independently checked owner-local retention rights. Explicit `--titles all` remains available for justified backups, but must not be used as a missing-title upload plan.
 
 
-Previously completed GitHub Actions batches have **33 currently unexpired CBZ artefacts across six requested manga**: ReLIFE, Love So Life (including five extras), Last Game, Kaichou wa Maid-sama!, Onizuka-chan and Sawarida-kun, and partially covered Kainushi wa Akuma. Do **not** repeat huge downloads before inspecting these existing media files; the public metadata registry is not their inventory.
+The historical recovery manifest records **33 selected manga ZIP artefacts** across six series, but their recorded expiry was **26–27 November 2026**. They must not be described as currently available. Check owner-retained copies and live artefact metadata before assuming recovery is possible; the public registry is not an owner inventory.
 
 Use [the verified private Windows recovery guide](docs/HISTORICAL_MANGA_ARTIFACT_RECOVERY.md) and launcher `Recover-Existing-Manga.cmd` to download by **exact GitHub artifact ID**, independently inspect actual CBZ images, skip valid existing batches and generate local integrity reports. No new copyright files are uploaded by the recovery utility.
 
-**Workflow safety update (24 November 2026):** Legacy public GitHub Actions jobs that uploaded third-party chapter files, together with their automatic retry jobs, have been [quarantined](docs/LEGACY_MEDIA_WORKFLOW_QUARANTINE.md). Existing historical artefact IDs and private owner-local recovery remain unchanged. The explicitly creator-licensed Pepper&Carrot workflows are unaffected.
+**Workflow safety update (29 November 2026):** The ten disabled third-party media/retry workflows were removed along with obsolete one-off pilots. The [historical quarantine record](docs/LEGACY_MEDIA_WORKFLOW_QUARANTINE.md) remains for audit purposes. Previously issued run IDs and private local files were not changed. Licensed Pepper&Carrot workflows remain.
 
-Fifteen additional [real original-image chapter checks](.github/workflows/fifteen-manga-image-coverage-checks.yml) are available for five other requested series, covering early, middle and final chapters. These are **ephemeral technical tests**, not retained full-series downloads.
+The historical fifteen-chapter image checks were short-lived research pilots and are no longer offered as an active workflow. Existing run evidence and source reports remain in GitHub history and the documentation; they do not prove full-series delivery.
 
 ## ManhuaTop: investigated, not yet a working download source
 
@@ -39,7 +41,7 @@ A [real four-title ManhuaTop GitHub Actions investigation](https://github.com/Ri
 
 The [local MangaKatana URL downloader](docs/LOCAL_URL_MANGA_DOWNLOAD.md) now accepts **five exact requested manga URLs** and one to twenty chapters per batch. It uses the independent Manga Downloader CLI, preserves original page bytes, verifies CBZ image integrity and stores files on your own Windows computer. Source pages lacking reliable English labels are **quarantined for manual English-page verification**.
 
-[GitHub Actions technical pilots](.github/workflows/five-real-chapter-download-pilots.yml) attempt one real chapter for each series, but **never publish copyrighted CBZs or pages** to the public repository. Only image-verification JSON reports may be uploaded. This is **not** an end-to-end cloud delivery of the requested manga.
+Historic [five-title GitHub Actions technical pilots](https://github.com/RichardDaffern/Manga-Retriever/actions/runs/44755633296) attempted one real chapter for each series. These pilot definitions have now been retired; their image-verification metadata is historical evidence, **not** a complete media delivery or licence.
 
 ## English manga metadata enrichment (11 titles)
 
