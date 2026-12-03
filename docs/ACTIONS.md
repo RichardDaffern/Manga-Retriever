@@ -1,6 +1,6 @@
 # GitHub Actions: maintained workflows
 
-**Current inventory (29 November 2026): four workflows.** Keep Actions for repeatable engineering tasks, not one-time title investigations.
+**Current inventory: five workflows (four public-safe workflows and one private-only dispatch template).** Keep Actions for repeatable engineering tasks, not one-time title investigations.
 
 | Workflow | Purpose | Trigger |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | [Single Manga Download](../.github/workflows/download-manga.yml) | Licensed Pepper&Carrot Episode 26 verified export | Manual dispatch |
 | [Bulk Manga Download](../.github/workflows/bulk-manga.yml) | Allowlisted licensed download planner, per-job verification and metadata receipts | Manual dispatch |
 | [English Manga Publication Metadata Audit](../.github/workflows/publication-metadata.yml) | Metadata-only 11-title source/cover-reference reports, no third-party artwork download | Manual dispatch; historical feature branch trigger |
+
+| [MangaKatana Bulk Download (private runner)](../.github/workflows/mangakatana-private-bulk.yml) | Owner-authorised numbered chapter batches, private disk only | Manual dispatch in private repository copy |
+
+## Private bulk runner setup
+
+The owner reports receiving bulk-download approval. Keep the permission evidence outside Git; verify it covers the selected English artwork and retention. This workflow refuses execution in a public repository. Import the code into an owner-controlled **private repository** (not a public fork), register a dedicated Windows self-hosted runner labelled `manga-private`, install Python 3.12 and the reviewed pinned `manga-downloader` v25.3.0 executable on its PATH. Create a private output folder outside the checkout and set repository Actions variable `MANGA_OUTPUT_ROOT` to its absolute path. Never attach this runner to the public repository. Restrict access to the private repository and runner.
+
+Dispatch on the default branch with the selected supported slugs and rights acknowledgement. Start with `pilot`, review English pages, then select `full` and confirm English review. Two workers process numbered chapters in batches of 20; validated existing batches are reused on reruns. Chapter zero, fractional extras and completeness require separate reconciliation. The workflow publishes no media artefacts, does not commit anything and never writes to Hugging Face. A public dispatch fails preflight before allocating the private runner. No live downloads are required for CI.
 
 ## 29 November 2026 cleanup
 

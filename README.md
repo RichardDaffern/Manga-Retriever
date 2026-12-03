@@ -4,7 +4,7 @@
 
 **Current capabilities (20 November 2026):** Local images/ZIP/CBZ, permitted DRM-free English EPUB and creator-supplied PDF imports; one licensed live-source adapter (Pepper&Carrot Episode 26); fixed-title MangaDex research/local wrappers; a bounded **six-title MangaKatana URL pilot** with resumable local batches. Five previously supported title Chapter 1 CBZs passed ephemeral image verification (246 pages total); the newly added Fairytale-like You title passed a separate real first-chapter test (8 pages), but their English content, full-series coverage and export rights remain unverified. The **public GitHub Actions media allowlist is still restricted to approved licensed material**. There is no arbitrary-site downloader, private HF upload or live Reader integration.
 
-**Active GitHub Actions (29 November 2026):** Four maintained workflows: CI, licensed single download, allowlisted bulk download and metadata-only enrichment. One-off research and quarantined download workflows have been removed. See [Actions guide](docs/ACTIONS.md).
+**Active GitHub Actions:** Four public-safe workflows: CI, licensed single download, allowlisted bulk download and metadata-only enrichment, plus a private-only MangaKatana bulk dispatch template. One-off research and quarantined download workflows have been removed. See [Actions guide](docs/ACTIONS.md).
 
 **Start here:** [Project handbook and current architecture](docs/PROJECT_HANDBOOK.md) | [Mandatory AI agent instructions](AGENTS.md) | [Source support matrix](docs/SUPPORTED_SOURCES.md) | [Windows URL download guide](docs/LOCAL_URL_MANGA_DOWNLOAD.md) | [Security](docs/SECURITY.md) | [Roadmap](docs/ROADMAP.md).
 

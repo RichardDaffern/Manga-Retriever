@@ -1,0 +1,41 @@
+
+name: MangaKatana Bulk Download
+
+on:
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: 'Comma-separated manga slugs (or all)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: [self-hosted, Windows, manga-private]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install dependencies
+        shell: powershell
+        run: py -3.12 -m pip install -e .
+
+      - name: Download manga
+        shell: powershell
+        env:
+          SELECTION: ${{ inputs.selection }}
+          OUTPUT_ROOT: ${{ vars.MANGA_OUTPUT_ROOT }}
+        run: |
+          $client = (Get-Command manga-downloader).Source
+
+          py -3.12 -m scripts.local_url_manga_bulk `
+            --slugs "$env:SELECTION" `
+            --mode full `
+            --workers 2 `
+            --output-root "$env:OUTPUT_ROOT" `
+            --client "$client" `
+            --acknowledge-local-rights `
+            --confirm-english-reviewed
