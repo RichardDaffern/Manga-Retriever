@@ -1,0 +1,88 @@
+name: MangaKatana Bulk Download (private runner)
+on:
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: 'Comma-separated supported series slugs (or all)'
+        type: string
+        required: true
+        default: 'kimi-no-iru-machi,love-hina,lovely-complex,mado-kara-madoka-chan,nisekoi'
+      mode:
+        description: 'Pilot first chapter or full numbered batches'
+        type: choice
+        options: [pilot, full]
+        default: pilot
+      acknowledge_rights:
+        description: 'I have permission to download and retain the selected English artwork'
+        type: boolean
+        default: false
+      english_reviewed:
+        description: 'Actual English pages reviewed (required for full mode)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: private-manga-bulk
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enforce private execution and explicit authorisation
+        shell: bash
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RIGHTS: ${{ inputs.acknowledge_rights }}
+          ENGLISH: ${{ inputs.english_reviewed }}
+          MODE: ${{ inputs.mode }}
+          OUTPUT_CONFIGURED: ${{ vars.MANGA_OUTPUT_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          test "$PRIVATE_REPO" = true || { echo 'Use a private repository copy, not a public self-hosted runner.'; exit 1; }
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" || { echo 'Dispatch from the default branch only.'; exit 1; }
+          test "$RIGHTS" = true || { echo 'Source permission must be acknowledged.'; exit 1; }
+          test "$OUTPUT_CONFIGURED" = true || { echo 'Configure MANGA_OUTPUT_ROOT.'; exit 1; }
+          if [[ "$MODE" == full ]]; then
+            test "$ENGLISH" = true || { echo 'Review English pages before full mode.'; exit 1; }
+          fi
+  download:
+    needs: preflight
+    if: github.event.repository.private == true && github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, Windows, manga-private]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate local prerequisites and process bounded batches
+        shell: powershell
+        env:
+          SELECTION: ${{ inputs.selection }}
+          MODE: ${{ inputs.mode }}
+          ENGLISH: ${{ inputs.english_reviewed }}
+          OUTPUT_ROOT: ${{ vars.MANGA_OUTPUT_ROOT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [IO.Path]::IsPathRooted($env:OUTPUT_ROOT)) { throw 'Use an absolute private output path.' }
+          $root = [IO.Path]::GetFullPath($env:OUTPUT_ROOT).TrimEnd('\')
+          $workspace = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE).TrimEnd('\')
+          if ($root -eq $workspace -or $root.StartsWith($workspace + '\', [StringComparison]::OrdinalIgnoreCase) -or $workspace.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Output must be separate from the checkout.' }
+          if (-not (Test-Path -LiteralPath $root -PathType Container)) { throw 'Create the private output directory first.' }
+          $client = (Get-Command manga-downloader -CommandType Application -ErrorAction Stop).Source
+          $venv = Join-Path $env:RUNNER_TEMP ("manga-venv-" + $env:GITHUB_RUN_ID + "-" + $env:GITHUB_RUN_ATTEMPT)
+          try {
+            py -3.12 -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw 'Python environment creation failed.' }
+            $python = Join-Path $venv 'Scripts\python.exe'
+            & $python -m pip install -e .
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
+            $params = @('-m', 'scripts.local_url_manga_bulk', '--slugs', $env:SELECTION, '--mode', $env:MODE, '--workers', '2', '--output-root', $root, '--client', $client, '--acknowledge-local-rights')
+            if ($env:ENGLISH -eq 'true') { $params += '--confirm-english-reviewed' }
+            & $python @params
+            if ($LASTEXITCODE -ne 0) { throw 'One or more batches failed; verified local batches are retained for retry.' }
+          } finally {
+            if (Test-Path -LiteralPath $venv) { Remove-Item -LiteralPath $venv -Recurse -Force }
+          }
