@@ -43,7 +43,7 @@ class ActiveWorkflowInventoryTests(unittest.TestCase):
         )
     
         self.assertIn("  workflow_dispatch:", content)
-        self.assertIn("runs-on: [self-hosted, Windows, manga-private]", content)
+        self.assertIn("runs-on: windows-latest", content)
         self.assertIn("scripts.local_url_manga_bulk", content)
     
         for forbidden in (
