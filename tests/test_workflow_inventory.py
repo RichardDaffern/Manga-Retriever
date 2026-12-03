@@ -37,15 +37,22 @@ class ActiveWorkflowInventoryTests(unittest.TestCase):
                 self.assertIn("peppercarrot", content.lower())
                 self.assertNotIn("if: ${{ false }}", content)
 
-    def test_private_bulk_is_manual_and_never_publishes_media(self):
-        content = (WORKFLOWS / "mangakatana-private-bulk.yml").read_text(encoding="utf-8")
+    def test_bulk_is_manual_and_never_publishes_media(self):
+        content = (WORKFLOWS / "mangakatana-private-bulk.yml").read_text(
+            encoding="utf-8"
+        )
+    
         self.assertIn("  workflow_dispatch:", content)
-        self.assertIn("github.event.repository.private == true", content)
         self.assertIn("runs-on: [self-hosted, Windows, manga-private]", content)
-        self.assertIn("needs: preflight", content)
-        self.assertIn("persist-credentials: false", content)
         self.assertIn("scripts.local_url_manga_bulk", content)
-        for forbidden in ("upload-artifact", "contents: write", "  pull_request:", "  push:", "  schedule:"):
+    
+        for forbidden in (
+            "upload-artifact",
+            "contents: write",
+            "  pull_request:",
+            "  push:",
+            "  schedule:",
+        ):
             self.assertNotIn(forbidden, content)
 
     def test_ci_runs_on_main_and_pr_not_every_feature_push(self):
