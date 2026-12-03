@@ -37,21 +37,33 @@ class ActiveWorkflowInventoryTests(unittest.TestCase):
                 self.assertIn("peppercarrot", content.lower())
                 self.assertNotIn("if: ${{ false }}", content)
 
-    def test_bulk_is_manual_and_never_publishes_media(self):
-        content = (WORKFLOWS / "mangakatana-private-bulk.yml").read_text(
-            encoding="utf-8"
-        )
-    
-        self.assertIn("  workflow_dispatch:", content)
-        self.assertIn("runs-on: windows-latest", content)
-        self.assertIn("scripts.local_url_manga_bulk", content)
-    
+
+    def test_bulk_is_manual_and_uploads_artifact(self):
+        content = (
+            WORKFLOWS / "mangakatana-private-bulk.yml"
+        ).read_text(encoding="utf-8")
+
+        for required in (
+            "  workflow_dispatch:",
+            "runs-on: windows-latest",
+            "actions/setup-python@v6",
+            "Install manga-downloader",
+            "scripts.local_url_manga_bulk",
+            "actions/upload-artifact@v4",
+            "retention-days: 1",
+            "compression-level: 0",
+            "if-no-files-found: error",
+        ):
+            self.assertIn(required, content)
+
         for forbidden in (
-            "upload-artifact",
             "contents: write",
+            "self-hosted",
+            "needs: preflight",
             "  pull_request:",
             "  push:",
             "  schedule:",
+            "vars.MANGA_OUTPUT_ROOT",
         ):
             self.assertNotIn(forbidden, content)
 

@@ -15,27 +15,75 @@ permissions:
 jobs:
   download:
     runs-on: windows-latest
+    timeout-minutes: 360
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
       - name: Install dependencies
-        shell: powershell
-        run: py -3.12 -m pip install -e .
+        run: python -m pip install -e .
+
+      - name: Install manga-downloader
+        shell: pwsh
+        run: |
+          $url = "https://github.com/elboletaire/manga-downloader/releases/download/v25.3.0/manga-downloader-v25.3.0-windows-amd64.zip"
+          $zip = "$env:RUNNER_TEMP\manga-downloader.zip"
+          $dir = "$env:RUNNER_TEMP\manga-downloader"
+
+          Invoke-WebRequest -Uri $url -OutFile $zip
+
+          $expected = "21d49baedccee44853a99a53b6e46ee584c287fe75bb0e9e836adfe32d8f2a7d"
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
+            throw "Downloader checksum mismatch"
+          }
+
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+
+          $exe = Get-ChildItem $dir -Recurse -Filter "manga-downloader.exe" |
+            Select-Object -First 1
+
+          if (-not $exe) {
+            throw "manga-downloader.exe not found"
+          }
+
+          "MANGA_CLIENT=$($exe.FullName)" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Download manga
-        shell: powershell
+        shell: pwsh
         env:
           SELECTION: ${{ inputs.selection }}
-          OUTPUT_ROOT: ${{ vars.MANGA_OUTPUT_ROOT }}
+          OUTPUT_ROOT: ${{ runner.temp }}/manga-downloads
         run: |
-          $client = (Get-Command manga-downloader).Source
+          New-Item -ItemType Directory -Path $env:OUTPUT_ROOT -Force | Out-Null
 
-          py -3.12 -m scripts.local_url_manga_bulk `
-            --slugs "$env:SELECTION" `
+          $selection = $env:SELECTION -replace '\s+', ''
+
+          python -m scripts.local_url_manga_bulk `
+            --slugs "$selection" `
             --mode full `
             --workers 2 `
             --output-root "$env:OUTPUT_ROOT" `
-            --client "$client" `
+            --client "$env:MANGA_CLIENT" `
             --acknowledge-local-rights `
             --confirm-english-reviewed
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Manga download failed"
+          }
+
+      - name: Upload manga artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: manga-downloads-${{ github.run_id }}
+          path: ${{ runner.temp }}/manga-downloads/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
