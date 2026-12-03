@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   download:
-    runs-on: [self-hosted, Windows, manga-private]
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v5
