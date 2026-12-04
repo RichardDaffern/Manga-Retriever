@@ -77,12 +77,14 @@ def _client_path(value: str) -> str:
 
 
 def _listing(source_url: str, client: str, *, run=subprocess.run) -> dict:
+    # Capture raw bytes: Windows locale decoding must not affect JSON or stderr.
     result = run([client, "list", "--json", source_url], capture_output=True,
-                 text=True, timeout=150, check=False)
-    if result.returncode != 0 or len(result.stdout) > MAX_REPORT_BYTES:
+                 timeout=150, check=False)
+    if (result.returncode != 0 or not isinstance(result.stdout, bytes)
+            or len(result.stdout) > MAX_REPORT_BYTES):
         raise ChapterPilotError("Chapter listing unavailable; refusing to guess availability")
     try:
-        record = json.loads(result.stdout)
+        record = json.loads(result.stdout.decode("utf-8"))
     except (json.JSONDecodeError, UnicodeError) as exc:
         raise ChapterPilotError("Downloader supplied invalid chapter metadata") from exc
     if not isinstance(record, dict) or not isinstance(record.get("chapters"), list):
@@ -206,7 +208,8 @@ def run_pilot(
     stage = Path(tempfile.mkdtemp(prefix=".manga-url-pilot-", dir=destination.parent))
     try:
         argv = planned_command(executable, url, selection, stage)
-        result = runner(argv, capture_output=True, text=True,
+        # Diagnostic streams are not parsed; keep them binary on every platform.
+        result = runner(argv, capture_output=True,
                         check=False, timeout=max(420, selected_count * 150))
         if result.returncode != 0:
             raise ChapterPilotError("Downloader failed; no completed CBZ published")

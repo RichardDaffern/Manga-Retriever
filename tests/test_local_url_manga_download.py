@@ -16,6 +16,7 @@ from scripts.five_manga_catalogue import SOURCES
 from scripts.local_url_manga_download import (
     ChapterPilotError,
     _check_listing,
+    _listing,
     chapter_selection,
     inspect_media,
     planned_command,
@@ -87,13 +88,18 @@ class URLChapterPilotTests(unittest.TestCase):
                     return subprocess.CompletedProcess(argv, 0, json.dumps({
                         "title": source["title"],
                         "chapters": [{"number": 1, "language": "en"}],
-                    }), "")
+                    }).encode("utf-8"), b"")
                 self.assertIn("--output-dir", argv)
                 folder = Path(argv[argv.index("--output-dir") + 1])
                 page = _png()
                 with zipfile.ZipFile(folder / "Love Hina 1 - Chapter 1.cbz", "w") as archive:
                     archive.writestr("0001.png", page, compress_type=zipfile.ZIP_STORED)
-                return subprocess.CompletedProcess(argv, 0, "downloaded", "")
+                # Real subprocess pipes with bytes invalid in cp1252 and UTF-8.
+                return subprocess.run(
+                    [sys.executable, "-c",
+                     "import sys; sys.stdout.buffer.write(bytes([157])); "
+                     "sys.stderr.buffer.write(bytes([255]))"], **kwargs
+                )
 
             outcome = run_pilot(source["url"], "1", dest, client=sys.executable,
                                 runner=runner, acknowledge_local_rights=True)
@@ -103,6 +109,25 @@ class URLChapterPilotTests(unittest.TestCase):
             self.assertTrue((dest / "download-report.json").exists())
             self.assertEqual(inspect_media(dest, max_archives=3)["verifiedPages"], 1)
             self.assertEqual(len(list(dest.glob("*.cbz"))), 1)
+
+    def test_listing_decodes_utf8_and_ignores_nontext_diagnostics(self):
+        def runner(argv, **kwargs):
+            return subprocess.run(
+                [sys.executable, "-c",
+                 "import sys; "
+                 "sys.stdout.buffer.write(b'{\"title\":\"Caf\\xc3\\xa9\",\"chapters\":[]}'); "
+                 "sys.stderr.buffer.write(bytes([157]))"], **kwargs
+            )
+
+        self.assertEqual(_listing("unused", sys.executable, run=runner)["title"],
+                         "Caf\u00e9")
+
+    def test_invalid_utf8_metadata_is_rejected(self):
+        def runner(argv, **kwargs):
+            return subprocess.CompletedProcess(argv, 0, bytes([255]), b"")
+
+        with self.assertRaisesRegex(ChapterPilotError, "invalid chapter metadata"):
+            _listing("unused", sys.executable, run=runner)
 
     def test_bad_source_or_failed_download_never_publishes(self):
         with tempfile.TemporaryDirectory() as home:
@@ -114,7 +139,7 @@ class URLChapterPilotTests(unittest.TestCase):
             bad = {"title": "Unrelated Manga", "chapters": [{"number": 1}]}
 
             def runner(argv, **kwargs):
-                return subprocess.CompletedProcess(argv, 0, json.dumps(bad), "")
+                return subprocess.CompletedProcess(argv, 0, json.dumps(bad).encode("utf-8"), b"")
 
             with self.assertRaisesRegex(ChapterPilotError, "does not match"):
                 run_pilot(source["url"], "1", dest, client=sys.executable,
