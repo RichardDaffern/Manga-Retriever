@@ -111,13 +111,11 @@ class URLChapterPilotTests(unittest.TestCase):
             self.assertEqual(len(list(dest.glob("*.cbz"))), 1)
 
     def test_listing_decodes_utf8_and_ignores_nontext_diagnostics(self):
-        payload = json.dumps({"title": "Caf\u00e9", "chapters": []},
-                             ensure_ascii=False).encode("utf-8")
-
         def runner(argv, **kwargs):
             return subprocess.run(
                 [sys.executable, "-c",
-                 f"import sys; sys.stdout.buffer.write(bytes.fromhex({payload.hex()!r})); "
+                 "import sys; "
+                 "sys.stdout.buffer.write(b'{\"title\":\"Caf\\xc3\\xa9\",\"chapters\":[]}'); "
                  "sys.stderr.buffer.write(bytes([157]))"], **kwargs
             )
 
