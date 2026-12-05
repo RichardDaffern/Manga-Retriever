@@ -2,7 +2,7 @@ name: English Manga Publication Metadata Audit
 
 on:
   push:
-    branches: [feature/metadata-coverage-review-20261120]
+    branches: [feature/metadata-coverage-review-20261120, ops/publication-metadata-refresh-20261205]
     paths:
       - manga_retriever/publication_metadata.py
       - tests/test_publication_metadata.py
